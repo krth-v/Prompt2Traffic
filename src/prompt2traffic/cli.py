@@ -1,4 +1,4 @@
-"""prompt2traffic: type a sentence, get a 3D driving scene, a sketch of it and a realistic video."""
+"""Turn a sentence into a realistic driving video, using a 3D sketch and NVIDIA Cosmos3."""
 
 from __future__ import annotations
 

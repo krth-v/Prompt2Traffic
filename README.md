@@ -1,86 +1,88 @@
 # Prompt2Traffic
 
-Type a sentence. Get an exact 3D driving scene, a sketch of it, and a realistic video.
+Prompt2Traffic turns a sentence into a realistic driving video. It builds the scene in 3D and draws it as a sketch, which
+NVIDIA's Cosmos3 then follows to make the video.
 
 [![A sketch of traffic turns into a realistic driving video](docs/demo.webp)](docs/demo.mp4)
 
-*The sketch decides where everything is. Cosmos3 makes it look real. Click for the full-quality video. The model here is
-Cosmos3-Nano-Sim-Auto on our own GPU, with no starting picture, and both scenes were written by hand. They are in
-[`examples/`](examples). NVIDIA's hosted model is a different one, so its videos will look different.*
+*Cosmos3-Nano-Sim-Auto made both videos from sketches drawn by this software, in about two and a half minutes each on one
+RTX A6000. The scene files behind them were written directly, because the step from sentence to scene has not been tested
+with a real language model yet. NVIDIA's hosted model is a different one, so expect its videos to look different. Click
+the picture for the full-quality version.*
 
-> **Early version, not finished.** See [Status](#status) for what has and has not been tested.
+> This is an early version. [Status](#status) says what has been tested so far.
 
 ```bash
 prompt2traffic make "a taxi cuts in front of me in the rain and brakes"
 ```
 
-Prompt2Traffic has two parts. You can use the second one alone.
-
-- **A. The sentence-to-video pipeline** runs from your sentence to the finished video. It uses a language model and
-  NVIDIA's Cosmos3 video model. By default both run on NVIDIA's servers, so you only need a key.
-- **B. The sketching software** turns a scene description into exact 3D and draws the sketch that steers Cosmos3.
-  **It needs no NVIDIA GPU, and no GPU at all.** Ten seconds of sketch take about four seconds on a laptop.
+The software comes in two parts. Part A is the pipeline from sentence to video, which needs a language model and a video
+model. Both run on NVIDIA's servers unless you change the settings, so you only have to bring an API key. Part B is the
+sketching software, and it also works alone. **You do not need an NVIDIA GPU to use the sketching software.** It runs on
+the CPU, and a laptop draws ten seconds of sketch in about four seconds.
 
 ![The two parts of Prompt2Traffic](docs/figures/overview.png)
 
 ## Part A: from sentence to video
 
-1. **Scene.** A language model turns the sentence into a *scene form*: a short JSON file with the road, the traffic, the
-   weather and the light. The form holds no coordinates, because language models are bad at them.
-2. **Scene check.** Code builds the scene and refuses what is impossible: cars that touch, bends that are too tight,
-   braking that no tyre can deliver. It says what is wrong in words, and the model corrects its own form.
-3. **Sketch.** Part B draws the scene as the camera would see it.
-4. **Text.** Code lists the *facts*: what the camera sees, where, and when. The language model writes them up as a
-   description, following fixed [rules](src/prompt2traffic/data/constitution.md). A second check refuses text that leaves out
-   something visible or adds something that is not there.
-5. **Video.** Cosmos3 receives the sketch and the text. The sketch decides where everything is. The text decides what it
-   looks like.
+Language models are bad at coordinates, so this one never writes any. It fills in a short JSON form that describes the
+road and the traffic with simple distances and speeds, and code turns the form into 3D. The code also checks the scene. If
+two cars touch, or a car would have to brake harder than its tires allow, the model is told what is wrong in words and
+has to correct its own form.
+
+Once the scene passes, Part B draws the sketch. Cosmos3 also needs a written description of the video. Code lists what the
+camera sees and when, and the language model writes it up under [a fixed set of rules](src/prompt2traffic/data/constitution.md).
+This text is checked as well, and it is sent back if it leaves out something visible or mentions something that is not in
+the scene.
+
+Cosmos3 then receives the sketch and the text. Positions and timing come from the sketch, while the text sets the colors
+and the weather.
 
 ![Sketches and the videos made from them](docs/figures/results.png)
 
-*Top: sketches drawn by this software. Bottom: the same moments in the finished videos.*
+*Sketches on top, with the same moments from the finished videos below.*
 
 ## Part B: the sketching software
 
-A sketch is a video of coloured boxes and lines on black. NVIDIA calls it a World Scenario Map, and Cosmos3 was trained
-to follow it. Prompt2Traffic draws it with plain Python, in the colours, line widths and shading of NVIDIA's own renderer.
-No simulator is involved, so any road, any traffic and any camera can be described.
+A sketch is a video of colored boxes and lines on a black background. NVIDIA calls it a World Scenario Map, and Cosmos3
+was trained to follow it. Prompt2Traffic draws its own in Python, with the same colors, line widths and shading as NVIDIA's
+renderer. There is no simulator behind it, which means you are not limited to the roads in someone else's map.
 
 ![How a sketch is made](docs/figures/sketching.png)
 
-**(a) The scene.** A road is a list of pieces, each with a length, a turn and a climb. The turn gives the curvature
-$\kappa(s)$ at distance $s$ along the road, and adding it up gives the heading $\psi$ and the middle line $\mathbf{c}$:
+**(a) Scene.** A road is a list of pieces, and each piece has a length, a turn and a climb. The turns give the curvature
+$`\kappa(s)`$ at distance $`s`$ along the road. Its integral is the heading, $`\psi(s)=\int_0^s \kappa(u)\,du`$, and the
+middle line of the road is $`\mathbf{c}(s)=\int_0^s (\cos\psi(u),\ \sin\psi(u),\ z'(u))\,du`$. A car at distance
+$`s_i`$ along the road and $`d_i`$ to the left of the middle line is at
+$`\mathbf{p}_i(t)=\mathbf{c}(s_i(t))+d_i(t)\,\mathbf{n}(s_i(t))`$, where $`\mathbf{n}`$ points left. Since $`d_i`$ is
+measured from the road itself, a car keeps its lane through a bend.
 
-$$\psi(s)=\int_0^s \kappa(u)\,du, \qquad \mathbf{c}(s)=\int_0^s \big(\cos\psi(u),\ \sin\psi(u),\ z'(u)\big)\,du .$$
+**(b) Motion.** A car that changes speed or lane follows the curve $`\sigma(u)=10u^3-15u^4+6u^5`$, so its speed and
+acceleration never jump.
 
-Everything on the road has a distance $s_i$ along it and a distance $d_i$ to the left of the middle, so its position is
-$\mathbf{p}_i(t)=\mathbf{c}(s_i(t))+d_i(t)\,\mathbf{n}(s_i(t))$, where $\mathbf{n}$ points left. A car in a lane stays in
-that lane through every bend.
+**(c) Lens.** Every point is projected through the real lens of the camera. A 120 degree car camera bends straight lines,
+and a pinhole model would put anything near the edge of the picture in the wrong place. The seven ordinary car cameras
+that Cosmos3 knows are included, and you can describe your own. The four fisheye cameras are not supported yet.
 
-**(b) Motion.** Changes of speed and lane follow a smooth curve, $\sigma(u)=10u^3-15u^4+6u^5$, with no jumps in speed or
-acceleration.
-
-**(c) Lens.** Each point is moved into the camera's frame and through its real lens. A car camera with a 120 degree view
-bends straight lines, and a simple pinhole model would put things near the edge in the wrong place. The ordinary car
-cameras Cosmos3 knows are included, and you can describe your own. Its fisheye cameras are not supported yet.
-
-**(d) Drawing.** Lines are drawn first and then boxes, the far ones before the near ones, with several processor cores at
-once.
+**(d) Drawing.** Lines are drawn before boxes, and far boxes before near ones. The frames are split over several
+processes to save time.
 
 ## Install
 
+You need Python 3.11 or newer, and a key from [build.nvidia.com](https://build.nvidia.com) if you want videos.
+
 ```bash
-pip install .            # Python 3.11 or newer
-prompt2traffic init      # writes prompt2traffic.toml, the settings file
-export NVIDIA_API_KEY=…  # your key from https://build.nvidia.com
+pip install .
+prompt2traffic init      # writes the settings file, prompt2traffic.toml
+export NVIDIA_API_KEY=…
 prompt2traffic check
 ```
 
-Every command except `init` needs the settings file. It is looked for in this order: `--config FILE`,
-`$PROMPT2TRAFFIC_CONFIG`, `./prompt2traffic.toml`, `~/.config/prompt2traffic/prompt2traffic.toml`. It says where the
-models are and never holds a key, only the name of the variable or file that does.
+Every command except `init` reads the settings file. It looks at `--config FILE` first, then at `$PROMPT2TRAFFIC_CONFIG`,
+`./prompt2traffic.toml` and `~/.config/prompt2traffic/prompt2traffic.toml`. The file holds the address of each model and the
+name of the variable or file that stores your key. Never write the key itself in the settings.
 
-To try part B alone, no key and no model are needed:
+Sketches need neither a key nor a model, so you can try one right after `init`:
 
 ```bash
 mkdir -p runs/deer && cp examples/deer-on-a-hill-road.json runs/deer/scene.json
@@ -91,19 +93,24 @@ prompt2traffic sketch runs/deer
 
 | Section in the settings | Model | Where |
 | --- | --- | --- |
-| `[writer]` | any language model with the OpenAI chat format; by default Qwen4 35B, an open model | NVIDIA's servers |
+| `[writer]` | Qwen4 35B, or any language model with the OpenAI chat format | NVIDIA's servers |
 | `[video.nvidia]`, the default | [Cosmos3-Nano](https://build.nvidia.com/nvidia/cosmos3-nano) | NVIDIA's servers |
-| `[video.sim-auto]` | [Cosmos3-Nano-Sim-Auto](https://huggingface.co/nvidia/Cosmos3-Nano-Sim-Auto), made for driving, fast | a server you start |
-| `[video.transfer-auto]` | [Cosmos3-Nano-Transfer-Auto](https://huggingface.co/nvidia/Cosmos3-Nano-Transfer-Auto), made for driving, slower | a server you start |
+| `[video.sim-auto]` | [Cosmos3-Nano-Sim-Auto](https://huggingface.co/nvidia/Cosmos3-Nano-Sim-Auto), the fast driving model | a server you start |
+| `[video.transfer-auto]` | [Cosmos3-Nano-Transfer-Auto](https://huggingface.co/nvidia/Cosmos3-Nano-Transfer-Auto), the slower driving model | a server you start |
 
-Choose a video model with `--model sim-auto`. Your sentence, the sketch and the text are sent to whichever server you
-choose.
+Pick a video model with `--model sim-auto`. Whichever server you pick receives your sketch and the written description, and
+the language model's server receives your sentence.
 
-**NVIDIA's servers.** This is a trial service with NVIDIA's own terms and limits. It screens what you send, and its videos
-carry an invisible SynthID watermark. It makes ten pictures a second, one camera at a time, and does not take a seed.
-NVIDIA does not host the two models made for driving.
+### NVIDIA's servers
 
-**A server you start.** These are NVIDIA's commands for a Linux machine with an NVIDIA GPU and Docker.
+NVIDIA offers this as a trial, with its own terms and limits. It screens what you send and puts an invisible SynthID
+watermark in the videos. You get ten frames a second from one camera at a time, and you cannot set a seed. NVIDIA does not
+host the two driving models, so you have to run those yourself.
+
+### Your own server
+
+These are NVIDIA's commands for a Linux machine with Docker and an NVIDIA GPU. Sim-Auto used about 31 GB of GPU memory in
+my runs, and Transfer-Auto about 43 GB with two cameras.
 
 ```bash
 # Cosmos3-Nano-Sim-Auto
@@ -122,73 +129,82 @@ docker run --runtime nvidia --gpus all --ipc=host -e HF_TOKEN -p 127.0.0.1:8002:
   --no-guardrails --host 0.0.0.0 --port 8000 --init-timeout 1800
 ```
 
-`--no-guardrails` turns off the servers' own safety filters, as in NVIDIA's examples. Leave it out to keep them.
-NVIDIA's Cosmos3 NIM with `NIM_MODEL_VARIANT=multiview` also serves Transfer-Auto. Set `api = "nim"` to use it.
+`--no-guardrails` turns off the server's safety filters, as NVIDIA's own examples do. Leave it out to keep them. NVIDIA's
+Cosmos3 NIM can serve Transfer-Auto too, if you start it with `NIM_MODEL_VARIANT=multiview` and set `api = "nim"`.
 
-**Something else**, such as another video model: give a command in place of `url`.
+### Your own program
+
+To use a different video model, give a command in place of `url`:
 
 ```toml
 [video.mine]
 command = ["./my_program.sh", "{job}", "{result}"]
 ```
 
-`{job}` is a folder to read. Its `job.json` holds `frames`, `fps`, `size`, `seed` and a list of `cameras`. Each camera has
-a `name`, the `identity` Cosmos3 knows it by, its `prompt`, its `sketch` (an MP4 in the same folder) and sometimes a
-starting `picture`. Write one `NAME.mp4` per camera into `{result}` and exit with 0.
+Your program reads the folder `{job}`. The file `job.json` in it holds `frames`, `fps`, `size`, `seed` and a list of
+`cameras`. Each camera has a `name`, the `identity` Cosmos3 knows it by, a `prompt` and a `sketch`, which is an MP4 in the
+same folder. It has a `picture` too if you asked for a starting picture. Write one `NAME.mp4` per camera into `{result}`
+and exit with 0.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `make "SENTENCE"` | everything, from sentence to video |
-| `new "SENTENCE"` | scene and sketch only, to check before using the video model |
+| `make "SENTENCE"` | runs everything, from sentence to video |
+| `new "SENTENCE"` | writes the scene and draws the sketch, so you can check them before you pay for a video |
 | `edit FOLDER "make the taxi closer"` | changes a scene in words |
-| `sketch FOLDER` | draws the sketch again after you edited `scene.json` yourself |
-| `video FOLDER` | makes the video. `--model NAME`, `--seed 2` and `--start PICTURE` are optional |
-| `picture FOLDER` | renders a plain starting picture with [Blender](https://www.blender.org) 5.1, if you have it |
+| `sketch FOLDER` | draws the sketch again after you edit `scene.json` yourself |
+| `video FOLDER` | makes the video, with `--model NAME`, `--seed 2` or `--start PICTURE` if you want them |
+| `picture FOLDER` | renders a plain starting picture, if you have [Blender](https://www.blender.org) 5.1 |
 
-Each scene has its own folder with `scene.json`, `sketch.mp4`, `prompts.json` and the videos. Both JSON files can be
-edited by hand. The text is written again only when the scene has changed.
+Each scene gets its own folder with `scene.json`, `sketch.mp4`, `prompts.json` and the videos. You can edit both JSON files
+by hand. The description is only written again when the scene changes.
 
-Videos usually look more real **without** a starting picture, because Cosmos3 copies the simple look of a rendered one.
+I would leave out the starting picture. In all three test scenes the video looked more real without one, because Cosmos3
+copies the plain look of a rendered picture.
 
 ## What a scene can hold
 
-Distances are metres along the road from where our car starts. Lanes count from the middle of the road: 1, 2, ... go our
-way, -1, -2, ... come towards us. [`form.py`](src/prompt2traffic/form.py) lists every field.
+Distances are in meters along the road, measured from where our car starts. Lanes are counted from the middle of the road.
+Lanes 1, 2 and up go our way, and lanes -1, -2 and down come toward us. [`form.py`](src/prompt2traffic/form.py) lists
+every field.
 
-- **Road:** lanes, bends, hills, median, edges, crosswalks, stop lines, signs, traffic lights with timing, lamps.
-- **Traffic:** cars, vans, trucks, buses, bikes, people, animals and objects that drive, park, change lane or cross.
-- **Cameras:** `--camera camera_rear_tele_30fov`, or your own:
-  `--camera '{"name": "side", "yaw_deg": 60, "fov_deg": 90, "up_m": 1.5}'`. Cosmos3 was not trained on other views, so
-  expect less from them.
+A road can have bends, hills, a median, crosswalks, stop lines, signs, street lamps and traffic lights that change on a
+schedule. For traffic you can use cars, vans, trucks, buses, bikes, people, animals and loose objects, and tell them to
+park, change lanes or cross the road.
+
+Use another camera by name with `--camera camera_rear_tele_30fov`, or describe one:
+
+```bash
+prompt2traffic sketch runs/deer --camera '{"name": "side", "yaw_deg": 60, "fov_deg": 90, "up_m": 1.5}'
+```
+
+Cosmos3 was trained only on its own set of car cameras, so expect worse videos from any other view.
 
 ## Status
 
-| | |
+| Part | Tested so far |
 | --- | --- |
-| Sketches | Compared with NVIDIA's renderer on three scenes. Cosmos3 followed both kinds equally well on two. |
-| Sim-Auto | Tested on three scenes through NVIDIA's own Python framework, given as a `command`. |
-| NVIDIA's hosted Cosmos3-Nano | Requests pass NVIDIA's published request check. **Not yet tested with a key.** |
-| Standard server (vLLM-Omni) | Requests follow NVIDIA's examples. **Not yet tested with a running server.** |
-| NIM | Requests pass NVIDIA's published request check. **Not yet tested with a running server.** |
-| Sentence to scene | **Not yet tested with a real language model.** |
+| Sketches | Compared with NVIDIA's renderer on three scenes. In the two scenes where Cosmos3 was given both kinds, it followed them equally well. |
+| Sim-Auto | Made videos of three scenes through NVIDIA's own Python framework, connected as a `command`. |
+| NVIDIA's hosted Cosmos3-Nano | The requests pass NVIDIA's published check. No video has been made with a real key yet. |
+| Standard server (vLLM-Omni) | The requests follow NVIDIA's examples. Not tried with a running server yet. |
+| NIM | The requests pass NVIDIA's published check. Not tried with a running server yet. |
+| Sentence to scene | Tested only with a stand-in for the language model. |
 
-Known limits:
-
-- No turning at junctions, and no roundabouts.
-- Positions and timing follow the sketch well. Colours and light come from the text and are less reliable.
-- A vehicle that leaves the picture can come back looking different.
+Cars cannot turn at junctions yet, and there are no roundabouts. Colors and light are less reliable than positions. The bus
+in the taxi scene is supposed to be red and came out white in every video, and the sunny deer scene came out too dark. A
+vehicle that leaves the picture can also come back looking different.
 
 ## Development
 
 ```bash
-python -m unittest discover -s tests     # no GPU and no network needed
+python -m unittest discover -s tests     # needs no GPU or network
 sh docs/figures/build.sh                 # redraws the figures with LaTeX
 ```
 
-## Licence
+## License
 
-Apache 2.0, see [LICENSE](LICENSE). A few files come from NVIDIA under the OpenMDW 1.1 licence: the camera calibration and
-the negative prompt. The look of the sketch follows NVIDIA's renderer. [NOTICE](NOTICE) has the details. The Cosmos3 models
-are not included and have their own licences.
+Apache 2.0, see [LICENSE](LICENSE). The camera calibration and the negative prompt come from NVIDIA under the OpenMDW 1.1
+license, and the look of the sketch follows NVIDIA's renderer. [NOTICE](NOTICE) lists the files. The Cosmos3 models are not
+included and have their own licenses.

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "Prompt2Traffic"
 version = "0.1.0"
-description = "Type a sentence, get an exact 3D driving scene, a sketch of it, and a realistic Cosmos3 video."
+description = "Turns a sentence into a realistic driving video, using a 3D sketch and NVIDIA Cosmos3."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0 AND LicenseRef-OpenMDW-1.1"

@@ -16,7 +16,7 @@
   \draw[flow] (lens) -- (lens -| sketch.east);
   \node[tag,anchor=north,text=ink,font=\footnotesize] (name) at (sketch.south) {Sketch $\mathbf{S}_{1:T}$};
   % Language
-  \node[check,above=20mm of road] (check) {Scene check\\[-1pt]{\footnotesize contacts, tyre limits, bends}};
+  \node[check,above=20mm of road] (check) {Scene check\\[-1pt]{\footnotesize contacts, tire limits, bends}};
   \node[data,left=9mm of check] (form) {Scene form $\mathcal{F}$\\[-1pt]{\footnotesize JSON, no coordinates}};
   \node[model,left=9mm of form] (llm) {Language model\\[-1pt]{\footnotesize writes the scene}};
   \node[data,left=9mm of llm] (wish) {Sentence\\[-1pt]{\footnotesize\itshape ``a taxi cuts in \dots''}};

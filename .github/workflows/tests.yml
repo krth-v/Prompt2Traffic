@@ -2,7 +2,9 @@ name: tests
 
 on:
   push:
+    paths-ignore: ["**.md", "docs/**"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,8 +16,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        python: ["3.11", "3.13"]
+        # GitHub has few Mac machines, so only one job asks for one.
+        include:
+          - {os: ubuntu-latest, python: "3.11"}
+          - {os: ubuntu-latest, python: "3.13"}
+          - {os: macos-latest, python: "3.13"}
     steps:
       - uses: actions/checkout@v7
         with:
