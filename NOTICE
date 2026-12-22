@@ -1,0 +1,14 @@
+Prompt2Traffic
+Copyright 2026 the Prompt2Traffic authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes material from NVIDIA, Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES, under the OpenMDW
+License Agreement, version 1.1 (see src/prompt2traffic/data/LICENSE-NVIDIA):
+
+- src/prompt2traffic/data/cameras.json: calibration of the Hyperion 8 cameras.
+- src/prompt2traffic/data/negative_prompt.txt: the negative prompt published with Cosmos3-Nano-Transfer-Auto.
+- src/prompt2traffic/sketch.py: written for this project, but its colours, line widths, dash lengths and shading follow
+  NVIDIA's World Scenario Map renderer, version 4.
+
+The Cosmos3 models are not included and have their own licences.

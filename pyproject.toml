@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "Prompt2Traffic"
+version = "0.1.0"
+description = "Type a sentence, get an exact 3D driving scene, a sketch of it, and a realistic Cosmos3 video."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0 AND LicenseRef-OpenMDW-1.1"
+license-files = ["LICENSE", "NOTICE", "src/prompt2traffic/data/LICENSE-NVIDIA"]
+keywords = ["autonomous driving", "video generation", "simulation", "Cosmos", "world model"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = ["numpy>=1.26", "pillow>=10", "requests>=2.31", "jsonschema>=4.20", "imageio-ffmpeg>=0.5"]
+
+[project.scripts]
+prompt2traffic = "prompt2traffic.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/prompt2traffic"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["F", "E4", "E7", "E9", "I", "B"]

@@ -1,0 +1,23 @@
+{
+ "title": "People cross at a red light at night, then we drive off on green",
+ "seconds": 10,
+ "road": {
+  "lanes_ahead": 3, "lanes_oncoming": 2, "lane_width_m": 3.3, "median_m": 2.0, "edge": "curb", "sidewalk_m": 4, "lamps_every_m": 25,
+  "pieces": [{"length_m": 400}],
+  "crosswalks": [{"at_m": 31}], "stop_lines_at_m": [28.5],
+  "traffic_lights": [{"at_m": 36, "states": [{"from_s": 0, "color": "red"}, {"from_s": 7.4, "color": "green"}]}]
+ },
+ "me": {"lane": 2, "speed_kmh": 34, "moves": [{"at_s": 0.2, "speed_kmh": 0, "over_s": 4.4}, {"at_s": 8.0, "speed_kmh": 20, "over_s": 3}]},
+ "others": [
+  {"name": "sports car", "kind": "car", "look": "white coupe", "lane": 1, "ahead_m": 21, "speed_kmh": 0, "moves": [{"at_s": 7.6, "speed_kmh": 36, "over_s": 3.2}]},
+  {"name": "city bus", "kind": "bus", "look": "blue city bus", "lane": 3, "ahead_m": 17.5, "speed_kmh": 0, "moves": [{"at_s": 7.9, "speed_kmh": 22, "over_s": 3.5}]},
+  {"name": "woman", "kind": "person", "look": "woman in a red coat", "crosses_from": "right", "ahead_m": 32, "start_s": 0, "speed_kmh": 6.5, "from_edge_m": 0.5},
+  {"name": "man", "kind": "person", "look": "man in a grey jacket", "crosses_from": "left", "ahead_m": 33.5, "start_s": 0, "speed_kmh": 7.5, "from_edge_m": 0.3},
+  {"name": "oncoming taxi", "kind": "car", "look": "yellow taxi", "lane": -1, "ahead_m": 41, "speed_kmh": 0, "moves": [{"at_s": 7.6, "speed_kmh": 36, "over_s": 3}]}
+ ],
+ "look": {
+  "time_of_day": "night", "weather": "clear and dry", "road_condition": "dry dark asphalt",
+  "setting": "downtown avenue with tall glass office towers, lit shop fronts and small trees"
+ },
+ "cameras": ["camera_front_wide_120fov"]
+}

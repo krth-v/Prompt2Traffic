@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.ruff_cache/
+runs/
+prompt2traffic.toml
+docs/figures/d/
+*.aux
+*.log

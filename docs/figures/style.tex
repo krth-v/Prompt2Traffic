@@ -1,0 +1,26 @@
+\documentclass[10pt,border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath,microtype,bm}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.geometric}
+\definecolor{ink}{HTML}{1F2933}
+\definecolor{soft}{HTML}{6B7785}
+\definecolor{ego}{HTML}{1B4F8A}
+\definecolor{other}{HTML}{C2571A}
+\definecolor{third}{HTML}{2E7D5B}
+\definecolor{panelA}{HTML}{F5F6F8}
+\definecolor{panelB}{HTML}{E9F0F8}
+\color{ink}
+\pagecolor{white}
+\tikzset{>={Stealth[length=1.9mm,width=1.5mm]},line width=0.5pt,
+  every node/.append style={font=\small},
+  data/.style={draw=ink,fill=white,minimum height=8.5mm,align=center,inner xsep=5pt,inner ysep=3pt},
+  model/.style={data,rounded corners=2.5pt,fill=ink!7},
+  check/.style={data,chamfered rectangle,chamfered rectangle xsep=2.2pt,chamfered rectangle ysep=2.2pt},
+  flow/.style={->,draw=ink},
+  tag/.style={font=\footnotesize\itshape,text=soft,align=center},
+  part/.style={font=\bfseries\small,anchor=north west}}
+\pgfplotsset{every axis/.append style={axis line style={ink,line width=0.4pt},tick style={ink,line width=0.4pt},
+  tick label style={font=\footnotesize},label style={font=\small},legend style={font=\footnotesize,draw=none,fill=none},
+  every axis plot/.append style={line width=0.9pt}}}

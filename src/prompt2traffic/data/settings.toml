@@ -1,0 +1,36 @@
+# prompt2traffic settings: where your models are. Nothing else about your computer is assumed.
+
+# The language model that turns your sentence into a scene and writes the text for Cosmos.
+# Any server that speaks the OpenAI chat format works (vLLM, SGLang, Ollama, llama.cpp, or a paid service).
+[writer]
+url = "http://localhost:8001/v1"
+model = "Qwen/Qwen3.8-27B-FP8"
+# key_env = "MY_API_KEY"   # the NAME of the environment variable with your key. Never put the key here.
+# extra = { chat_template_kwargs = { enable_thinking = false } }   # added to every request as is
+
+# The video models. `prompt2traffic video` uses [video.fast]; add --quality best for [video.best].
+# These addresses are NVIDIA's own Cosmos3 servers. The README shows how to start them.
+[video.fast]
+url = "http://localhost:8000"
+model = "nvidia/Cosmos3-Nano-Sim-Auto"
+steps = 4
+guidance = 1
+
+[video.best]
+url = "http://localhost:8002"
+model = "nvidia/Cosmos3-Nano-Transfer-Auto"
+steps = 35
+guidance = 3
+shift = 10
+max_frames = 297
+# api = "nim"               # if this is NVIDIA's Cosmos3 NIM instead of vLLM-Omni. NIM serves only this model.
+# negative_prompt = "..."   # what to avoid. The default is NVIDIA's own text.
+
+# No server? Give your own program instead, for example one that submits a job on a cluster.
+# It gets a folder to read and a folder to fill. The README describes both.
+# [video.fast]
+# command = ["./my_cluster.sh", "{job}", "{result}"]
+
+# Only for `prompt2traffic picture`, which renders a starting picture.
+# [picture]
+# blender = "/path/to/blender"

@@ -1,0 +1,54 @@
+\input{style}
+\usetikzlibrary{shapes.misc}
+\begin{document}
+\begin{tikzpicture}
+  \tikzset{maths/.style={font=\footnotesize,text=ego,align=center}}
+  % Sketching software
+  \node[inner sep=0,draw=ink,line width=0.4pt] (sketch) at (0,0) {\includegraphics[width=42mm]{d/sketch-000.png}};
+  \node[data,right=9mm of sketch,yshift=3mm] (lens) {Camera $\pi$\\[-1pt]{\footnotesize position and lens}};
+  \node[data,right=8mm of lens] (move) {Motion $s_i(t),\,d_i(t)$\\[-1pt]{\footnotesize every vehicle and person}};
+  \node[data,right=8mm of move] (road) {Road $\mathbf{c}(s)$\\[-1pt]{\footnotesize lanes, bends, hills}};
+  \node[maths,below=1.5mm of lens] {$\mathbf{u}=\pi\bigl(\mathbf{T}_t^{-1}\,\mathbf{p}\bigr)$};
+  \node[maths,below=1.5mm of move] {$\mathbf{p}_i(t)=\mathbf{c}(s_i)+d_i\,\mathbf{n}(s_i)$};
+  \node[maths,below=1.5mm of road] {$\psi'(s)=\kappa(s)$};
+  \draw[flow] (road) -- (move);
+  \draw[flow] (move) -- (lens);
+  \draw[flow] (lens) -- (lens -| sketch.east);
+  \node[tag,anchor=north,text=ink,font=\footnotesize] (name) at (sketch.south) {Sketch $\mathbf{S}_{1:T}$};
+  % Language
+  \node[check,above=20mm of road] (check) {Scene check\\[-1pt]{\footnotesize contacts, tyre limits, bends}};
+  \node[data,left=9mm of check] (form) {Scene form $\mathcal{F}$\\[-1pt]{\footnotesize JSON, no coordinates}};
+  \node[model,left=9mm of form] (llm) {Language model\\[-1pt]{\footnotesize writes the scene}};
+  \node[data,left=9mm of llm] (wish) {Sentence\\[-1pt]{\footnotesize\itshape ``a taxi cuts in \dots''}};
+  \draw[flow] (wish) -- (llm);
+  \draw[flow] (llm) -- (form);
+  \draw[flow] (form) -- (check);
+  \draw[flow] (check.north) -- ++(0,4.5mm) -| node[tag,pos=0.25,above=-1pt] {mistakes, in words} (llm.north);
+  \draw[flow] (check) -- node[tag,right,pos=0.28] {accepted} (road);
+  % Text and video
+  \node[data,below=24mm of road] (facts) {Facts\\[-1pt]{\footnotesize what the camera sees}};
+  \node[model,left=7mm of facts] (writer) {Language model\\[-1pt]{\footnotesize writes the text $c$}};
+  \node[check,left=7mm of writer] (test) {Text check\\[-1pt]{\footnotesize agrees with the facts}};
+  \node[model,line width=0.9pt,minimum height=12mm] (cosmos) at (sketch |- facts) {\textbf{Cosmos3}\\[-1pt]{\footnotesize video model, on a GPU}};
+  \node[data,below=8mm of cosmos] (video) {Realistic video $\mathbf{V}_{1:T}$};
+  \draw[flow] (move.south |- 0,-0.72) -- ++(0,-7.4mm) -| (facts.north);
+  \draw[flow] (facts) -- (writer);
+  \draw[flow] (writer) -- (test);
+  \draw[flow] (test) -- (cosmos);
+  \draw[flow] (test.south) -- ++(0,-4.5mm) -| node[tag,pos=0.25,below=-1pt] {mistakes, in words} (writer.south);
+  \draw[flow] (name) -- (cosmos);
+  \draw[flow] (cosmos) -- (video);
+  \begin{scope}[on background layer]
+    \coordinate (nw) at ($(sketch.west |- check.north)+(-5mm,12.5mm)$);
+    \coordinate (se) at ($(facts.east |- video.south)+(5mm,-3mm)$);
+    \fill[panelA] (nw) rectangle (se);
+    \draw[soft!60,line width=0.3pt] (nw) rectangle (se);
+    \coordinate (bnw) at ($(sketch.north west)+(-2.5mm,7mm)$);
+    \coordinate (bse) at ($(name.south -| facts.east)+(2.5mm,-1.5mm)$);
+    \fill[panelB] (bnw) rectangle (bse);
+    \draw[ego!55,line width=0.4pt] (bnw) rectangle (bse);
+  \end{scope}
+  \node[part] at ($(nw)+(1mm,-1mm)$) {A\quad Sentence-to-video pipeline};
+  \node[part,text=ego] at ($(bnw)+(0.5mm,-0.7mm)$) {B\quad Sketching software (runs on any computer, no GPU)};
+\end{tikzpicture}
+\end{document}

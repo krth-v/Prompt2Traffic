@@ -1,0 +1,69 @@
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+  \tikzset{letter/.style={font=\bfseries\small,anchor=south west,inner sep=0},
+    note/.style={font=\footnotesize,inner sep=1.5pt},point/.style={draw=white,line width=0.4pt}}
+  % (a) The road from above
+  \begin{axis}[name=plan,width=18.4cm,axis equal image,xmin=-5,xmax=100,ymin=-5.5,ymax=19.5,
+      xlabel={$x$ (m)},ylabel={$y$ (m)},xtick={0,20,...,100},ytick={0,10},axis on top,xlabel style={yshift=1mm}]
+    \addplot[draw=none,fill=ink!8] table[x=x,y=y]{d/road-area.dat} \closedcycle;
+    \addplot[ink,line width=0.8pt] table[x=leftx,y=lefty]{d/road.dat};
+    \addplot[ink,line width=0.8pt] table[x=rightx,y=righty]{d/road.dat};
+    \addplot[ink,line width=0.5pt,double,double distance=0.6pt] table[x=midx,y=midy]{d/road.dat};
+    \addplot[soft,line width=0.5pt,dash pattern=on 3pt off 5pt] table[x=l1x,y=l1y]{d/road.dat};
+    \addplot[soft,line width=0.5pt,dash pattern=on 3pt off 5pt] table[x=r1x,y=r1y]{d/road.dat};
+    \addplot[ego,line width=0.8pt,densely dotted] table[x=x,y=y]{d/ego-path.dat};
+    \addplot[other,line width=0.8pt,densely dotted] table[x=x,y=y]{d/taxi-path.dat};
+    \foreach \m/\o in {a/90,b/55,c/25}{
+      \edef\doit{\noexpand\addplot[ego,line width=0.5pt,fill=ego!\o] table[x=x,y=y]{d/ego-\m.dat};
+        \noexpand\addplot[other,line width=0.5pt,fill=other!\o] table[x=x,y=y]{d/taxi-\m.dat};}\doit}
+    \node[note,ego,anchor=north] at (axis cs:1.4,-1.9) {our car, $t=0$};
+    \node[note,ego,anchor=north] at (axis cs:31.4,-1.9) {$3$ s};
+    \node[note,ego,anchor=north] at (axis cs:60.8,-1.9) {$6$ s};
+    \node[note,other,anchor=west,fill=ink!8] at (axis cs:11.4,3.5) {taxi, $t=0$};
+    \node[note,other,anchor=south west] at (axis cs:43.6,1.8) {$3$ s};
+    \node[note,other,anchor=west] at (axis cs:75.6,0.4) {$6$ s};
+    \node[note,soft,anchor=west] at (axis cs:14,10.5) {lane $-2$};
+    \node[note,soft,anchor=west] at (axis cs:14,7) {lane $-1$};
+        \node[note,soft,anchor=east] at (axis cs:93,4.9) {lane $1$};
+    \node[note,soft,anchor=east] at (axis cs:93,1.4) {lane $2$};
+    \draw[ink,->,line width=0.5pt] (axis cs:38,14.2) -- (axis cs:48,14.2) node[note,right] {$s$, distance along the road};
+    \draw[ink,->,line width=0.5pt] (axis cs:38,14.2) -- (axis cs:38,18.2) node[note,right,pos=0.85] {$d$, distance to the left};
+  \end{axis}
+  \node[letter] at ($(plan.north west)+(0,1.2mm)$) {(a) The scene from above};
+  % (b) Motion
+  \begin{axis}[name=speed,at={($(plan.south west)+(0,-17mm)$)},anchor=north west,width=5.6cm,height=3.35cm,
+      xmin=0,xmax=10,ymin=0,ymax=48,xtick={0,2,...,10},xticklabels={},ytick={0,20,40},ylabel={km/h}]
+    \addplot[ego] table[x=t,y=ego]{d/motion.dat};
+    \addplot[other] table[x=t,y=taxi]{d/motion.dat};
+    \node[note,ego,anchor=north west] at (axis cs:0.2,35) {our car};
+    \node[note,other,anchor=south west] at (axis cs:0.2,40) {taxi};
+  \end{axis}
+  \begin{axis}[name=offset,at={($(speed.south west)+(0,-2.5mm)$)},anchor=north west,width=5.6cm,height=3.05cm,
+      xmin=0,xmax=10,ymin=-6.5,ymax=-0.5,xtick={0,2,...,10},ytick={-5.25,-1.75},yticklabels={lane 2,lane 1},xlabel={$t$ (s)},xlabel style={yshift=1mm}]
+    \addplot[other] table[x=t,y=off]{d/motion.dat};
+    \node[note,other,anchor=west] at (axis cs:4.3,-3.3) {taxi's $d(t)$};
+  \end{axis}
+  \node[letter] at ($(speed.north west)+(0,1.2mm)$) {(b) Smooth motion};
+  % (c) Lens
+  \begin{axis}[name=lens,at={($(speed.north east)+(15mm,0)$)},anchor=north west,width=5.2cm,height=5.29cm,
+      xmin=0,xmax=60,ymin=0,ymax=900,xtick={0,20,40,60},ytick={0,300,600,900},xlabel={angle from the axis $\theta$ (deg)},
+      ylabel={$r$ (px)},legend pos=north west,xlabel style={yshift=1mm},ylabel style={yshift=-1.5mm}]
+    \addplot[soft,dashed] table[x=angle,y=pinhole]{d/lens.dat};
+    \addplot[third] table[x=angle,y=real]{d/lens.dat};
+    \legend{pinhole,car camera}
+  \end{axis}
+  \node[letter] at ($(lens.north west)+(0,1.2mm)$) {(c) The real lens};
+  % (d) Result
+  \node[inner sep=0,draw=ink,line width=0.4pt,anchor=north east] (image) at (plan.south east |- speed.north) {\includegraphics[width=67mm]{d/sketch-060.png}};
+  \node[letter] at ($(image.north west)+(0,1.2mm)$) {(d) The sketch at $t=2$ s};
+  \begin{scope}[shift={(image.south west)},x={(image.south east)},y={(image.north west)}]
+    \tikzset{call/.style={note,text=white},to/.style={white,line width=0.4pt,-{Stealth[length=1.3mm]}}}
+    \node[call] (n1) at (0.16,0.80) {vehicle box}; \draw[to] (n1) -- (0.275,0.50);
+    \node[call] (n2) at (0.75,0.86) {lamp post}; \draw[to] (n2) -- (0.573,0.70);
+    \node[call] (n3) at (0.82,0.62) {curb}; \draw[to] (n3) -- (0.70,0.33);
+    \node[call] (n4) at (0.17,0.13) {centre line}; \draw[to] (n4) -- (0.08,0.265);
+    \node[call] (n5) at (0.50,0.10) {lane dashes}; \draw[to] (n5) -- (0.405,0.33);
+  \end{scope}
+\end{tikzpicture}
+\end{document}

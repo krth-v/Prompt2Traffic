@@ -1,0 +1,14 @@
+\input{style}
+\begin{document}
+\begin{tikzpicture}[x=44.5mm,y=1mm]
+  \tikzset{pic/.style={inner sep=0,draw=ink,line width=0.3pt,anchor=north west},head/.style={font=\small,anchor=south}}
+  \foreach \i/\t in {1/{$t=3.3$ s},2/{$t=6.2$ s},3/{$t=2.5$ s},4/{$t=5.5$ s}}{
+    \node[pic] (s\i) at (\i-1,0) {\includegraphics[width=43.5mm,height=24.47mm]{d/r\i-s.png}};
+    \node[pic,below=1mm of s\i.south west,anchor=north west] (v\i) {\includegraphics[width=43.5mm]{stills/video-\i.jpg}};
+    \node[font=\footnotesize,below=0.4mm of v\i] {\t};}
+  \node[head] at ($(s1.north)!0.5!(s2.north)+(0,0.8mm)$) {A taxi cuts in on a rainy evening and brakes};
+  \node[head] at ($(s3.north)!0.5!(s4.north)+(0,0.8mm)$) {People cross at a red light at night};
+  \node[font=\small,rotate=90,anchor=south] at ($(s1.west)+(-0.6mm,0)$) {sketch};
+  \node[font=\small,rotate=90,anchor=south] at ($(v1.west)+(-0.6mm,0)$) {video};
+\end{tikzpicture}
+\end{document}

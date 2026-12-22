@@ -1,0 +1,25 @@
+{
+ "title": "A taxi cuts in on a rainy evening and brakes",
+ "seconds": 10,
+ "road": {
+  "lanes_ahead": 2, "lanes_oncoming": 2, "lane_width_m": 3.5, "middle": "double_yellow", "edge": "curb",
+  "sidewalk_m": 3.5, "lamps_every_m": 28,
+  "pieces": [{"length_m": 70}, {"length_m": 90, "turn_deg": 24}, {"length_m": 200}],
+  "crosswalks": [{"at_m": 96}],
+  "signs": [{"at_m": 94, "kind": "pedestrian_crossing"}]
+ },
+ "me": {"lane": 2, "speed_kmh": 36, "moves": [{"at_s": 5.0, "speed_kmh": 10, "over_s": 2.8}]},
+ "others": [
+  {"name": "taxi", "kind": "car", "look": "yellow city taxi with a small roof sign", "lane": 1, "ahead_m": 7, "speed_kmh": 40,
+   "moves": [{"at_s": 1.6, "to_lane": 2, "over_s": 2.6}, {"at_s": 4.6, "speed_kmh": 12, "over_s": 2.4}]},
+  {"name": "delivery van", "kind": "van", "look": "white delivery van", "lane": 1, "ahead_m": 34, "speed_kmh": 38},
+  {"name": "oncoming car", "kind": "suv", "look": "dark blue SUV with its headlights on", "lane": -1, "ahead_m": 75, "speed_kmh": 36},
+  {"name": "oncoming bus", "kind": "bus", "look": "red city bus", "lane": -2, "ahead_m": 120, "speed_kmh": 30},
+  {"name": "walker", "kind": "person", "look": "person in a dark coat holding an umbrella", "crosses_from": "right", "ahead_m": 101, "start_s": 3, "speed_kmh": 4.5, "stop_after_m": 1.2}
+ ],
+ "look": {
+  "time_of_day": "dusk", "weather": "steady light rain", "road_condition": "wet dark asphalt with reflections",
+  "setting": "city street lined with three to five storey brick buildings, shop windows and small trees"
+ },
+ "cameras": ["camera_front_wide_120fov"]
+}

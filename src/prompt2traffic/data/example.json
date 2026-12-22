@@ -1,0 +1,90 @@
+{
+ "title": "A deer crosses a sunny country road behind a tractor",
+ "seconds": 10,
+ "road": {
+  "lanes_ahead": 1,
+  "lanes_oncoming": 1,
+  "lane_width_m": 3.4,
+  "middle": "dashed_yellow",
+  "edge": "grass",
+  "edge_lines": true,
+  "pieces": [
+   {
+    "length_m": 40
+   },
+   {
+    "length_m": 70,
+    "turn_deg": -22,
+    "climb_m": 3.5
+   },
+   {
+    "length_m": 80,
+    "turn_deg": 30,
+    "climb_m": 1
+   },
+   {
+    "length_m": 200
+   }
+  ]
+ },
+ "me": {
+  "lane": 1,
+  "speed_kmh": 45,
+  "moves": [
+   {
+    "at_s": 3.6,
+    "speed_kmh": 8,
+    "over_s": 3.6
+   },
+   {
+    "at_s": 8.4,
+    "speed_kmh": 22,
+    "over_s": 2.5
+   }
+  ]
+ },
+ "others": [
+  {
+   "name": "tractor",
+   "kind": "truck",
+   "look": "green farm tractor",
+   "lane": 1,
+   "ahead_m": 72,
+   "speed_kmh": 30,
+   "size_m": [
+    4.6,
+    2.3,
+    2.8
+   ]
+  },
+  {
+   "name": "oncoming car",
+   "kind": "car",
+   "look": "red hatchback",
+   "lane": -1,
+   "ahead_m": 105,
+   "speed_kmh": 52
+  },
+  {
+   "name": "deer",
+   "kind": "animal",
+   "look": "brown deer",
+   "crosses_from": "right",
+   "ahead_m": 72,
+   "start_s": 3.2,
+   "speed_kmh": 9,
+   "from_edge_m": 3,
+   "size_m": [
+    1.7,
+    0.5,
+    1.5
+   ]
+  }
+ ],
+ "look": {
+  "time_of_day": "mid morning",
+  "weather": "clear sunny sky with a few small clouds",
+  "road_condition": "dry grey asphalt",
+  "setting": "rolling green country fields with wooden fences, hedges and scattered trees"
+ }
+}
