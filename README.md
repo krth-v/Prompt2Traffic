@@ -5,7 +5,7 @@ NVIDIA's Cosmos3 then follows to make the video.
 
 [![A sketch of traffic turns into a realistic driving video](docs/demo.webp)](docs/demo.mp4)
 
-*Cosmos3-Nano-Sim-Auto made both videos from sketches drawn by this software, in about two and a half minutes each on one
+*Cosmos3-Nano-Sim-Auto made both videos from sketches drawn by this software, in about three minutes each on one
 RTX A6000. The scene files behind them were written directly, because the step from sentence to scene has not been tested
 with a real language model yet. NVIDIA's hosted model is a different one, so expect its videos to look different. Click
 the picture for the full-quality version.*
