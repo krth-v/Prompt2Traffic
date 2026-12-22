@@ -2,16 +2,17 @@
 
 Type a sentence. Get an exact 3D driving scene, a sketch of it, and a realistic video.
 
+[![A sketch of traffic turns into a realistic driving video](docs/demo.webp)](docs/demo.mp4)
+
+*The sketch decides where everything is. Cosmos3 makes it look real. Click for the full-quality video. The model here is
+Cosmos3-Nano-Sim-Auto on our own GPU, with no starting picture, and both scenes were written by hand. They are in
+[`examples/`](examples). NVIDIA's hosted model is a different one, so its videos will look different.*
+
 > **Early version, not finished.** See [Status](#status) for what has and has not been tested.
 
 ```bash
 prompt2traffic make "a taxi cuts in front of me in the rain and brakes"
 ```
-
-![Sketches and the videos made from them](docs/figures/results.png)
-
-*Top: sketches drawn by this software. Bottom: the videos Cosmos3-Nano-Sim-Auto made from them, without a starting
-picture. These two scenes are in `examples/` and were written by hand.*
 
 Prompt2Traffic has two parts. You can use the second one alone.
 
@@ -34,6 +35,10 @@ Prompt2Traffic has two parts. You can use the second one alone.
    something visible or adds something that is not there.
 5. **Video.** Cosmos3 receives the sketch and the text. The sketch decides where everything is. The text decides what it
    looks like.
+
+![Sketches and the videos made from them](docs/figures/results.png)
+
+*Top: sketches drawn by this software. Bottom: the same moments in the finished videos.*
 
 ## Part B: the sketching software
 
