@@ -160,8 +160,8 @@ def _bytes(world, camera, size, index):
     return draw(world, camera, index, size).tobytes()
 
 
-def frames(world, camera, count=None, size=(WIDTH, HEIGHT)):
-    """Raw RGB bytes of every frame, drawn on several processors at once."""
+def frames(world, camera, which=None, size=(WIDTH, HEIGHT)):
+    """Raw RGB bytes of every frame, or of the frames in which, drawn on several processors at once."""
     work = partial(_bytes, world, camera, size)
     with ProcessPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
-        yield from pool.map(work, range(count or world.frames), chunksize=8)
+        yield from pool.map(work, range(world.frames) if which is None else which, chunksize=8)

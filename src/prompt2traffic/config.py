@@ -11,9 +11,9 @@ from pathlib import Path
 NAME = "prompt2traffic.toml"
 HOME = Path("~/.config/prompt2traffic/prompt2traffic.toml")
 TEMPLATE = files("prompt2traffic") / "data" / "settings.toml"
-APIS = ("vllm-omni", "nim")
+APIS = ("nvidia", "vllm-omni", "nim")
 ALLOWED = {
-    "writer": {"url", "model", "key_env", "extra", "timeout_s"},
+    "writer": {"url", "model", "key_env", "key_file", "extra", "timeout_s"},
     "video": {
         "url",
         "api",
@@ -23,10 +23,13 @@ ALLOWED = {
         "guidance",
         "shift",
         "max_frames",
+        "fps",
+        "size",
         "key_env",
+        "key_file",
         "timeout_s",
         "command",
-    },
+    },  # fmt: skip
     "picture": {"blender"},
 }
 
@@ -47,14 +50,16 @@ class Settings:
                 raise ConfigError(f"[writer] in {self.path} needs '{key}'.")
         return part
 
-    def video(self, quality):
+    def video(self, quality=None):
+        """One [video.NAME] section. The first one in the file is the default."""
         kinds = self.data.get("video", {})
+        quality = quality or next(iter(kinds), "NAME")
         if quality not in kinds:
             raise ConfigError(f"{self.path} has no [video.{quality}]. It has: {', '.join(kinds) or 'none'}.")
         part = self._part(kinds[quality], f"video.{quality}")
         if ("url" in part) == ("command" in part):
             raise ConfigError(f"[video.{quality}] in {self.path} needs either 'url' or 'command', not both.")
-        if part.get("api", APIS[0]) not in APIS:
+        if "url" in part and part.get("api") not in APIS:
             raise ConfigError(f"'api' of [video.{quality}] in {self.path} must be one of: {', '.join(APIS)}.")
         if "url" in part and not part.get("model"):
             raise ConfigError(f"[video.{quality}] in {self.path} needs 'model'.")
@@ -76,12 +81,17 @@ class Settings:
 
 
 def key(part):
-    """The secret named by key_env, or None."""
+    """The secret in the variable key_env or the file key_file, or None."""
+    if part.get("key_file"):
+        path = Path(part["key_file"]).expanduser()
+        if not path.is_file():
+            raise ConfigError(f"There is no key file at {path}.")
+        return path.read_text().strip()
     name = part.get("key_env")
     if not name:
         return None
     if not os.environ.get(name):
-        raise ConfigError(f"The environment variable {name} is not set.")
+        raise ConfigError(f"The environment variable {name} is not set. It should hold your key for {part['url']}.")
     return os.environ[name]
 
 

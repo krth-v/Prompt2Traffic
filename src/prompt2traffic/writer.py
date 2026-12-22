@@ -76,9 +76,9 @@ def _json(text):
 def scene(writer, wish, old=None, tries=6):
     """A checked scene form for a sentence, or a changed copy of an old one. Also returns the mistakes on the way."""
     example = json.loads((DATA / "example.json").read_text())
+    # Some servers ignore the schema that comes with the request, so the text holds it too.
     guide = (DATA / "scene_guide.md").read_text() + json.dumps(example)
-    if not writer.strict:
-        guide += "\n\nThe JSON must follow this schema:\n" + json.dumps(form.WRITTEN)
+    guide += "\n\nThe JSON must follow this schema:\n" + json.dumps(form.WRITTEN)
     ask = f"Request: {json.dumps(wish)}"
     kept = {}
     if old:

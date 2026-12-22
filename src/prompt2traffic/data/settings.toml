@@ -1,35 +1,47 @@
-# prompt2traffic settings: where your models are. Nothing else about your computer is assumed.
+# prompt2traffic settings: where your models are.
+#
+# As written, both models run on NVIDIA's own servers, so you need no GPU. Get a key at https://build.nvidia.com and
+# put it in the environment variable NVIDIA_API_KEY. Never write a key in this file.
 
 # The language model that turns your sentence into a scene and writes the text for Cosmos.
-# Any server that speaks the OpenAI chat format works (vLLM, SGLang, Ollama, llama.cpp, or a paid service).
+# Any server that speaks the OpenAI chat format works.
 [writer]
-url = "http://localhost:8001/v1"
-model = "Qwen/Qwen3.8-27B-FP8"
-# key_env = "MY_API_KEY"   # the NAME of the environment variable with your key. Never put the key here.
+url = "https://integrate.api.nvidia.com/v1"
+model = "qwen/qwen4-35b-a3b"
+key_env = "NVIDIA_API_KEY"        # the NAME of the variable. Or: key_file = "~/path/to/a/file/with/the/key"
 # extra = { chat_template_kwargs = { enable_thinking = false } }   # added to every request as is
 
-# The video models. `prompt2traffic video` uses [video.fast]; add --quality best for [video.best].
-# These addresses are NVIDIA's own Cosmos3 servers. The README shows how to start them.
-[video.fast]
+# The video models. The first one is the default. Choose another with --model NAME.
+
+# Cosmos3-Nano on NVIDIA's servers.
+[video.nvidia]
+api = "nvidia"
+url = "https://ai.api.nvidia.com/v1/cosmos/nvidia/cosmos3-nano"
+model = "nvidia/cosmos3-nano"
+key_env = "NVIDIA_API_KEY"
+size = "480_16_9"                 # or "720_16_9"
+
+# The two Cosmos3 models made for driving, on a server you start yourself. The README shows how.
+[video.sim-auto]
+api = "vllm-omni"
 url = "http://localhost:8000"
 model = "nvidia/Cosmos3-Nano-Sim-Auto"
 steps = 4
 guidance = 1
 
-[video.best]
+[video.transfer-auto]
+api = "vllm-omni"                 # or "nim" for NVIDIA's Cosmos3 NIM with its multiview model
 url = "http://localhost:8002"
 model = "nvidia/Cosmos3-Nano-Transfer-Auto"
 steps = 35
 guidance = 3
 shift = 10
 max_frames = 297
-# api = "nim"               # if this is NVIDIA's Cosmos3 NIM instead of vLLM-Omni. NIM serves only this model.
-# negative_prompt = "..."   # what to avoid. The default is NVIDIA's own text.
+# negative_prompt = "..."         # what to avoid. The default is NVIDIA's own text.
 
-# No server? Give your own program instead, for example one that submits a job on a cluster.
-# It gets a folder to read and a folder to fill. The README describes both.
-# [video.fast]
-# command = ["./my_cluster.sh", "{job}", "{result}"]
+# Anything else: your own program, for example one that submits a job on a cluster. The README describes the folders.
+# [video.mine]
+# command = ["./my_program.sh", "{job}", "{result}"]
 
 # Only for `prompt2traffic picture`, which renders a starting picture.
 # [picture]

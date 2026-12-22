@@ -29,7 +29,7 @@
   \node[data,below=24mm of road] (facts) {Facts\\[-1pt]{\footnotesize what the camera sees}};
   \node[model,left=7mm of facts] (writer) {Language model\\[-1pt]{\footnotesize writes the text $c$}};
   \node[check,left=7mm of writer] (test) {Text check\\[-1pt]{\footnotesize agrees with the facts}};
-  \node[model,line width=0.9pt,minimum height=12mm] (cosmos) at (sketch |- facts) {\textbf{Cosmos3}\\[-1pt]{\footnotesize video model, on a GPU}};
+  \node[model,line width=0.9pt,minimum height=12mm] (cosmos) at (sketch |- facts) {\textbf{Cosmos3}\\[-1pt]{\footnotesize video model, on a server}};
   \node[data,below=8mm of cosmos] (video) {Realistic video $\mathbf{V}_{1:T}$};
   \draw[flow] (move.south |- 0,-0.72) -- ++(0,-7.4mm) -| (facts.north);
   \draw[flow] (facts) -- (writer);

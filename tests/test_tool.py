@@ -46,6 +46,9 @@ class Server(BaseHTTPRequestHandler):
             answer = self.answers.pop(0)
             return self.reply(json.dumps({"choices": [{"message": {"content": answer}}]}).encode())
         self.videos.append(body)
+        if self.path == "/hosted":
+            sent = json.loads(body)["transfer"]["wsm"]["video"].split(",")[1]
+            return self.reply(json.dumps({"b64_video": sent}).encode())
         if self.path == "/v1/infer":
             views = json.loads(body)["multiview"]["views"]
             made = [dict(camera_key=v["camera_key"], b64_video=v["control"].split(",")[1]) for v in views]
@@ -65,7 +68,7 @@ class Tool(unittest.TestCase):
         self.root = Path(self.folder.name).resolve()
         self.old = os.getcwd()
         os.chdir(self.root)
-        self.settings(f'url = "{self.url}"\nmodel = "cosmos"')
+        self.settings(f'api = "vllm-omni"\nurl = "{self.url}"\nmodel = "cosmos"')
 
     def tearDown(self):
         os.chdir(self.old)
@@ -97,12 +100,13 @@ class Tool(unittest.TestCase):
 
     def test_init_writes_settings_that_load_and_never_overwrites(self):
         self.assertEqual(self.run_tool("init", "a.toml")[0], 0)
-        self.assertIn("url", config.load("a.toml").video("best"))
+        self.assertIn("url", config.load("a.toml").video("transfer-auto"))
+        self.assertEqual(config.load("a.toml").video()["api"], "nvidia")
         self.assertIn("already exists", self.run_tool("init", "a.toml")[0])
 
     def test_check_reports_what_works_and_what_does_not(self):
         self.assertEqual(self.run_tool("check")[0], 0)
-        self.settings(f'url = "{self.url}"\nmodel = "other"')
+        self.settings(f'api = "vllm-omni"\nurl = "{self.url}"\nmodel = "other"')
         code, out = self.run_tool("check")
         self.assertEqual(code, 1)
         self.assertIn("not other", out)
@@ -136,12 +140,28 @@ class Tool(unittest.TestCase):
         Server.answers = [PROMPT]
 
     def test_the_slow_model_gets_a_negative_prompt_and_its_own_length(self):
-        self.settings(f'url = "{self.url}"\nmodel = "cosmos"\nsteps = 35\nguidance = 3\nshift = 10\nmax_frames = 99')
+        self.settings(
+            f'api = "vllm-omni"\nurl = "{self.url}"\nmodel = "cosmos"\nsteps = 35\nguidance = 3\nshift = 10\nmax_frames = 99'
+        )
         self.scene_folder()
         self.assertEqual(self.run_tool("video", "s")[0], 0)
         for words in (b"per_view_negative_prompt", b'name="flow_shift"\r\n\r\n10', b'name="num_frames"\r\n\r\n97\r\n'):
             self.assertIn(words, Server.videos[0])
         self.assertEqual(sum(1 for _ in video.read("s/video-fast-1.mp4")[1]), 97)
+
+    def test_nvidias_hosted_server_gets_ten_frames_a_second(self):
+        self.settings(f'api = "nvidia"\nurl = "{self.url}/hosted"\nmodel = "x"\nkey_env = "TEST_KEY"')
+        self.assertEqual(self.run_tool("check")[0], 0)
+        self.scene_folder()
+        self.assertEqual(self.run_tool("video", "s")[0], 0)
+        body = json.loads(Server.videos[0])
+        self.assertEqual((body["num_frames"], body["fps"], body["model_mode"]), (101, 10, "video2video"))
+        self.assertNotIn("seed", body)
+        self.assertNotIn("s3cret", json.dumps(body))
+        self.assertIn("cannot start", self.run_tool("video", "s", "--start", "s/scene.json")[0])
+        keep = os.environ.get("PROMPT2TRAFFIC_KEEP_HOSTED")
+        if keep:
+            Path(keep).write_bytes(Server.videos[0])
 
     def test_nvidias_nim_gets_its_own_kind_of_request(self):
         self.settings(f'url = "{self.url}"\nmodel = "cosmos"\napi = "nim"\nmax_frames = 97')
@@ -174,10 +194,10 @@ class Tool(unittest.TestCase):
         Server.answers = ["no"] * 6
         self.assertIn("6 tries", self.run_tool("new", "x")[0])
         self.assertFalse(Path("runs").exists())
-        self.settings('url = "http://127.0.0.1:9"\nmodel = "cosmos"')
+        self.settings('api = "vllm-omni"\nurl = "http://127.0.0.1:9"\nmodel = "cosmos"')
         self.scene_folder()
         self.assertIn("No answer from the video server", self.run_tool("video", "s")[0])
-        self.settings('url = "http://x"\nmodel = "cosmos"\nurll = 1')
+        self.settings('api = "nim"\nurl = "http://x"\nmodel = "cosmos"\nurll = 1')
         self.assertIn("urll", self.run_tool("video", "s")[0])
 
 

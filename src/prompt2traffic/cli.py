@@ -123,7 +123,7 @@ def _prompts(folder, scene, built, chosen, settings):
 
 
 def make_video(args, settings):
-    part = settings.video(args.quality)
+    part, name = settings.video(args.model), args.model or next(iter(settings.data["video"]))
     folder = Path(args.folder)
     scene, built, chosen = _load(folder)
     prompts = _prompts(folder, scene, built, chosen, settings)
@@ -132,17 +132,17 @@ def make_video(args, settings):
         if len(args.start) != len(chosen):
             raise SceneError("Give one starting picture for each camera, in the same order.")
         start = {c.name: p for c, p in zip(chosen, args.start, strict=True)}
-    say(f"Making the video ({args.quality}, seed {args.seed}). This can take a while ...")
+    say(f"Making the video ({name}, version {args.seed}). This can take a while ...")
     made = video.generate(part, built, chosen, prompts, args.seed, folder / ".new", start)
     for c in chosen:
-        path = folder / _name(f"video-{args.quality}-{args.seed}", c, chosen)
+        path = folder / _name(f"video-{name}-{args.seed}", c, chosen)
         shutil.move(made[c.name], path)
         say("Video: ", path)
     (folder / ".new").rmdir()
 
 
 def make(args, settings):
-    settings.video(args.quality)
+    settings.video(args.model)
     args.folder = new(args, settings)
     make_video(args, settings)
 
@@ -194,6 +194,9 @@ def check(args, settings):
 
     def model(quality):
         part = settings.video(quality)
+        if part.get("api") == "nvidia":
+            config.key(part)
+            return f"{part['model']}, key found (not tried, to save your credits)"
         if part.get("api") == "nim":
             try:
                 about = requests.get(part["url"].rstrip("/") + "/v1/metadata", timeout=10)
@@ -234,7 +237,7 @@ def parser():
         return p
 
     def making(p):
-        p.add_argument("--quality", default="fast", help="which [video.NAME] to use (default: fast)")
+        p.add_argument("--model", metavar="NAME", help="which [video.NAME] to use (default: the first one)")
         p.add_argument("--seed", type=int, default=1, help="another number gives another version")
         p.add_argument("--start", action="append", metavar="PICTURE", help="begin the video with this picture")
 

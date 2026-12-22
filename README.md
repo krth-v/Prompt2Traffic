@@ -16,7 +16,7 @@ picture. These two scenes are in `examples/` and were written by hand.*
 Prompt2Traffic has two parts. You can use the second one alone.
 
 - **A. The sentence-to-video pipeline** runs from your sentence to the finished video. It uses a language model and
-  NVIDIA's Cosmos3 video model, on whatever machines you have.
+  NVIDIA's Cosmos3 video model. By default both run on NVIDIA's servers, so you only need a key.
 - **B. The sketching software** turns a scene description into exact 3D and draws the sketch that steers Cosmos3.
   **It needs no NVIDIA GPU, and no GPU at all.** Ten seconds of sketch take about four seconds on a laptop.
 
@@ -65,47 +65,51 @@ once.
 ## Install
 
 ```bash
-pip install .        # Python 3.11 or newer
-prompt2traffic init     # writes prompt2traffic.toml
-prompt2traffic check    # tests that your models can be reached
+pip install .            # Python 3.11 or newer
+prompt2traffic init      # writes prompt2traffic.toml, the settings file
+export NVIDIA_API_KEY=…  # your key from https://build.nvidia.com
+prompt2traffic check
 ```
 
-The package holds no models. `prompt2traffic.toml` says where yours are, and every other command needs that file. It is
-looked for in this order: `--config FILE`, `$PROMPT2TRAFFIC_CONFIG`, `./prompt2traffic.toml`,
-`~/.config/prompt2traffic/prompt2traffic.toml`.
+Every command except `init` needs the settings file. It is looked for in this order: `--config FILE`,
+`$PROMPT2TRAFFIC_CONFIG`, `./prompt2traffic.toml`, `~/.config/prompt2traffic/prompt2traffic.toml`. It says where the
+models are and never holds a key, only the name of the variable or file that does.
 
-To try part B alone, no model is needed:
+To try part B alone, no key and no model are needed:
 
 ```bash
 mkdir -p runs/deer && cp examples/deer-on-a-hill-road.json runs/deer/scene.json
 prompt2traffic sketch runs/deer
 ```
 
-## Start the models
+## Where the models run
 
-Any machine will do, as long as your computer can reach its address.
+| Section in the settings | Model | Where |
+| --- | --- | --- |
+| `[writer]` | any language model with the OpenAI chat format; by default Qwen4 35B, an open model | NVIDIA's servers |
+| `[video.nvidia]`, the default | [Cosmos3-Nano](https://build.nvidia.com/nvidia/cosmos3-nano) | NVIDIA's servers |
+| `[video.sim-auto]` | [Cosmos3-Nano-Sim-Auto](https://huggingface.co/nvidia/Cosmos3-Nano-Sim-Auto), made for driving, fast | a server you start |
+| `[video.transfer-auto]` | [Cosmos3-Nano-Transfer-Auto](https://huggingface.co/nvidia/Cosmos3-Nano-Transfer-Auto), made for driving, slower | a server you start |
 
-**Language model.** Any server with the OpenAI chat format, for example [vLLM](https://docs.vllm.ai):
+Choose a video model with `--model sim-auto`. Your sentence, the sketch and the text are sent to whichever server you
+choose.
+
+**NVIDIA's servers.** This is a trial service with NVIDIA's own terms and limits. It screens what you send, and its videos
+carry an invisible SynthID watermark. It makes ten pictures a second, one camera at a time, and does not take a seed.
+NVIDIA does not host the two models made for driving.
+
+**A server you start.** These are NVIDIA's commands for a Linux machine with an NVIDIA GPU and Docker.
 
 ```bash
-vllm serve Qwen/Qwen3.8-27B-FP8 --port 8001
-```
-
-**Cosmos3-Nano-Sim-Auto**, the fast video model, on NVIDIA's standard server
-([model card](https://huggingface.co/nvidia/Cosmos3-Nano-Sim-Auto)):
-
-```bash
+# Cosmos3-Nano-Sim-Auto
 docker run --runtime nvidia --gpus all --ipc=host -e HF_TOKEN -p 127.0.0.1:8000:8000 \
   -e VLLM_OMNI_VIDEO_SYNC_TIMEOUT=3600 -e VLLM_OMNI_DLO_DP_WAVE_TIMEOUT=3600 \
   -v ~/.cache/huggingface:/root/.cache/huggingface vllm/vllm-omni:cosmos3 \
   vllm serve nvidia/Cosmos3-Nano-Sim-Auto --omni --model-class-name Cosmos3NanoSimAutoPipeline \
   --deploy-config /app/vllm-omni/vllm_omni/deploy/cosmos3_nano_sim_auto.yaml \
   --no-guardrails --host 0.0.0.0 --port 8000 --init-timeout 1800
-```
 
-**Cosmos3-Nano-Transfer-Auto**, slower and better ([model card](https://huggingface.co/nvidia/Cosmos3-Nano-Transfer-Auto)):
-
-```bash
+# Cosmos3-Nano-Transfer-Auto
 docker run --runtime nvidia --gpus all --ipc=host -e HF_TOKEN -p 127.0.0.1:8002:8000 \
   -e VLLM_OMNI_VIDEO_SYNC_TIMEOUT=14400 -e VLLM_OMNI_DLO_DP_WAVE_TIMEOUT=14400 \
   -v ~/.cache/huggingface:/root/.cache/huggingface vllm/vllm-omni:cosmos3 \
@@ -114,14 +118,13 @@ docker run --runtime nvidia --gpus all --ipc=host -e HF_TOKEN -p 127.0.0.1:8002:
 ```
 
 `--no-guardrails` turns off the servers' own safety filters, as in NVIDIA's examples. Leave it out to keep them.
-
 NVIDIA's Cosmos3 NIM with `NIM_MODEL_VARIANT=multiview` also serves Transfer-Auto. Set `api = "nim"` to use it.
 
-**Something else**, such as a cluster queue or another video model: give a command in place of `url`.
+**Something else**, such as another video model: give a command in place of `url`.
 
 ```toml
-[video.fast]
-command = ["./my_cluster.sh", "{job}", "{result}"]
+[video.mine]
+command = ["./my_program.sh", "{job}", "{result}"]
 ```
 
 `{job}` is a folder to read. Its `job.json` holds `frames`, `fps`, `size`, `seed` and a list of `cameras`. Each camera has
@@ -136,7 +139,7 @@ starting `picture`. Write one `NAME.mp4` per camera into `{result}` and exit wit
 | `new "SENTENCE"` | scene and sketch only, to check before using the video model |
 | `edit FOLDER "make the taxi closer"` | changes a scene in words |
 | `sketch FOLDER` | draws the sketch again after you edited `scene.json` yourself |
-| `video FOLDER` | makes the video. `--quality best`, `--seed 2` and `--start PICTURE` are optional |
+| `video FOLDER` | makes the video. `--model NAME`, `--seed 2` and `--start PICTURE` are optional |
 | `picture FOLDER` | renders a plain starting picture with [Blender](https://www.blender.org) 5.1, if you have it |
 
 Each scene has its own folder with `scene.json`, `sketch.mp4`, `prompts.json` and the videos. Both JSON files can be
@@ -161,6 +164,7 @@ way, -1, -2, ... come towards us. [`form.py`](src/prompt2traffic/form.py) lists 
 | --- | --- |
 | Sketches | Compared with NVIDIA's renderer on three scenes. Cosmos3 followed both kinds equally well on two. |
 | Sim-Auto | Tested on three scenes through NVIDIA's own Python framework, given as a `command`. |
+| NVIDIA's hosted Cosmos3-Nano | Requests pass NVIDIA's published request check. **Not yet tested with a key.** |
 | Standard server (vLLM-Omni) | Requests follow NVIDIA's examples. **Not yet tested with a running server.** |
 | NIM | Requests pass NVIDIA's published request check. **Not yet tested with a running server.** |
 | Sentence to scene | **Not yet tested with a real language model.** |
